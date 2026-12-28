@@ -194,6 +194,11 @@ body,.panel{transition:background-color .3s,color .3s,border-color .3s}
 @keyframes kf{0%{left:200px;top:180px;transform:scale(1);opacity:1}7%{left:105px;top:96px;transform:scale(1);opacity:1}9%{left:105px;top:96px;transform:scale(0.65);opacity:1}11%,15%{left:105px;top:96px;transform:scale(1);opacity:1}21%{left:38px;top:96px;transform:scale(1);opacity:1}23%{left:38px;top:96px;transform:scale(0.65);opacity:1}25%,27%{left:38px;top:96px;transform:scale(1);opacity:1}31%{left:205px;top:107px;transform:scale(1);opacity:1}33%{left:205px;top:107px;transform:scale(0.65);opacity:1}35%{left:205px;top:107px;transform:scale(1);opacity:1}39%{left:219px;top:89px;transform:scale(1);opacity:1}41%{left:219px;top:89px;transform:scale(0.65);opacity:1}43%,47%{left:219px;top:89px;transform:scale(1);opacity:1}52%{left:205px;top:154px;transform:scale(1);opacity:1}54%{left:205px;top:154px;transform:scale(0.65);opacity:1}56%{left:205px;top:154px;transform:scale(1);opacity:1}60%{left:125px;top:131px;transform:scale(1);opacity:1}62%{left:125px;top:131px;transform:scale(0.65);opacity:1}64%,68%{left:125px;top:131px;transform:scale(1);opacity:1}72%,96%{left:125px;top:190px;transform:scale(1);opacity:0}100%{left:200px;top:180px;transform:scale(1);opacity:1}}
 .roundrow>.pts[data-v=""]{visibility:hidden}
 @media(min-width:700px){.crown,.crown.on{width:54px;margin:0 4px 0 0}}
+.roundrow>.pts{display:none}
+.roundrow{grid-template-columns:auto minmax(0,1fr) auto}
+.tot{min-width:74px;text-align:right;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.tot em{display:block;min-height:19px;margin-top:2px;font-style:normal;font-size:17px;color:var(--accent2)}
+@media(min-width:700px){.roundrow{grid-template-columns:auto minmax(0,1fr) auto}.tot{min-width:130px;font-size:60px}.tot em{font-size:24px;min-height:28px}}
 </style>
 </head>
 <body><main>
@@ -271,7 +276,7 @@ function showTab(t){const dir=Math.sign(tabs.indexOf(t)-tabs.indexOf(tab));tab=t
 function render(){ $('setup').classList.toggle('hidden',state.started);$('activeGame').classList.toggle('hidden',!state.started);if(!state.started){renderSetup();$('scoreboard').innerHTML='<div class="empty">Start eerst een spel.</div>';$('scoreActions').innerHTML='';return}
 $('finishBtn').classList.toggle('hidden',state.finished);$('prevBtn').classList.toggle('hidden',!state.history.length);
 $('roundTitle').textContent='Ronde '+state.round;$('dealerName').textContent=state.players[state.dealer]?.name||'—';
-$('roundInputs').innerHTML=state.players.map((p,i)=>`<div class="roundrow"><div class="lead"><button type="button" class="crown" id="crown${i}" onclick="openCrown(${i})" aria-label="${esc(p.name)} wint de ronde" tabindex="-1">👑<b>?</b></button><button type="button" class="neon" id="neon${i}" onclick="toggleDone(${i})" aria-pressed="false" aria-label="Fase gehaald voor ${esc(p.name)}" style="--n:${neon[Math.min(p.phase,11)-1]}${p.phase===10?';font-size:40px':''}">${p.phase>10?'✓':p.phase}</button></div><div class="who"><strong class="${i===state.dealer?'isdealer':''}">${esc(p.name)}</strong> <span class="todo">${esc(phases[p.phase-1]||'Klaar!')}</span><label class="checkline"><input type="checkbox" id="done${i}" onchange="syncDone(${i})"> Fase gehaald</label></div><div class="tot">${p.total}<span>totaal</span></div><button type="button" class="pts" id="points${i}" data-v="" onclick="openPoints(${i})" aria-label="Strafpunten ${esc(p.name)}">Kies</button></div>`).join('');
+$('roundInputs').innerHTML=state.players.map((p,i)=>`<div class="roundrow"><div class="lead"><button type="button" class="crown" id="crown${i}" onclick="openCrown(${i})" aria-label="${esc(p.name)} wint de ronde" tabindex="-1">👑<b>?</b></button><button type="button" class="neon" id="neon${i}" onclick="toggleDone(${i})" aria-pressed="false" aria-label="Fase gehaald voor ${esc(p.name)}" style="--n:${neon[Math.min(p.phase,11)-1]}${p.phase===10?';font-size:40px':''}">${p.phase>10?'✓':p.phase}</button></div><div class="who"><strong class="${i===state.dealer?'isdealer':''}">${esc(p.name)}</strong> <span class="todo">${esc(phases[p.phase-1]||'Klaar!')}</span><label class="checkline"><input type="checkbox" id="done${i}" onchange="syncDone(${i})"> Fase gehaald</label></div><div class="tot">${p.total}<span>totaal</span><em id="add${i}"></em></div><button type="button" class="pts" id="points${i}" data-v="" onclick="openPoints(${i})" aria-label="Strafpunten ${esc(p.name)}">Kies</button></div>`).join('');
 renderScore();
 $('phaseList').innerHTML=phases.map((p,i)=>`<div class="phase"><strong style="color:${neon[i]}">Fase ${i+1}</strong><br>${p}</div>`).join('');
 if(state.finished){$('roundInputs').innerHTML='<div class="empty">Het spel is afgelopen. Bekijk de winnaar in het tabblad Tussenstand.</div>'}
@@ -297,7 +302,7 @@ function crownDone(i){toggleDone(i);drawCrown()}
 function closeCrown(){$('crownPopup').classList.add('hidden')}
 function toggleDone(i){if(state.players[i].phase>10)return;$('done'+i).checked=!$('done'+i).checked;syncDone(i)}
 function closePoints(){$('pointsPopup').classList.add('hidden')}
-function setPoints(i,v,auto){const b=$('points'+i);delete b.dataset.crown;if(auto)b.dataset.crown='1';b.dataset.v=v;b.dataset.auto=auto?'1':'';b.classList.toggle('auto',!!auto);b.innerHTML=auto?'🏆 0<br>winnaar':v===''?'Kies':v}
+function setPoints(i,v,auto){const b=$('points'+i);delete b.dataset.crown;if(auto)b.dataset.crown='1';const a=$('add'+i);if(a)a.textContent=v===''||auto?'':'+'+v;b.dataset.v=v;b.dataset.auto=auto?'1':'';b.classList.toggle('auto',!!auto);b.innerHTML=auto?'🏆 0<br>winnaar':v===''?'Kies':v}
 function pickPoints(v){
 const king=state.players.findIndex((p,i)=>$('points'+i).dataset.crown);
 if(king>=0&&king!==picking){setPoints(picking,String(v));closePoints();updateCrowns();drawCrown();return}
