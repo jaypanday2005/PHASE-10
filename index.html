@@ -232,6 +232,11 @@ body,.panel{transition:background-color .3s,color .3s,border-color .3s}
 @keyframes fw{0%,32%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:scale(1.08)}45%,92%{opacity:1;transform:none}97%,100%{opacity:0;transform:scale(.8)}}
 @keyframes fc{0%,30%{opacity:0;transform:none}32%{opacity:1}72%{opacity:1}80%,100%{opacity:0;transform:translateY(230px) rotate(720deg)}}
 @keyframes ft{0%{left:200px;top:180px;opacity:1;transform:none}21%{left:150px;top:100px;transform:none}26%{left:150px;top:100px;transform:scale(.65)}30%{left:150px;top:100px;transform:none;opacity:1}36%,92%{left:150px;top:100px;opacity:0}100%{left:200px;top:180px;opacity:1}}
+#roundInputs.reveal .todo{display:block;margin:4px 0 0;font-size:23px;font-weight:900;line-height:1.15;color:#fff;text-shadow:0 0 6px var(--n),0 0 14px var(--n);animation:showtodo .55s cubic-bezier(.2,.8,.3,1.5) backwards}
+.light #roundInputs.reveal .todo{color:var(--txt);text-shadow:none;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--n) 45%,transparent) 0)}
+@media(min-width:700px){#roundInputs.reveal .todo{display:inline-block;margin:0 0 0 12px;font-size:36px;vertical-align:-2px}}
+@keyframes showtodo{from{opacity:0;transform:translateX(-24px) scale(.6)}}
+@media(prefers-reduced-motion:reduce){#roundInputs.reveal .todo{animation:none}}
 </style>
 </head>
 <body><main>
@@ -302,7 +307,7 @@ const target=to>from?tops[to]+rows[to].offsetHeight-h-tops[from]:tops[to]-tops[f
 row.style.transition='transform .28s cubic-bezier(.2,.8,.3,1.4)';row.style.transform=`translateY(${target}px)`;
 setTimeout(()=>{state.players.splice(to,0,...state.players.splice(from,1));save();renderSetup();if(to!==from)$('firstDealer').value=0;dragging=false},290)};
 addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',end);addEventListener('pointercancel',end)}
-function startGame(){boef=null;if(dragging)return;if(state.players.length<2){alert('Voeg minimaal 2 spelers toe.');return}state.players.forEach(p=>{p.phase=1;p.total=0});state.dealer=+$('firstDealer').value||0;state.round=1;state.history=[];state.drafts={};state.removed=[];state.kept={};state.editing=false;state.started=true;state.finished=false;state.early=false;delete state.winner;delete state.winners;save();render();appear($('activeGame'),0,24)}
+function startGame(){reveal(false);boef=null;if(dragging)return;if(state.players.length<2){alert('Voeg minimaal 2 spelers toe.');return}state.players.forEach(p=>{p.phase=1;p.total=0});state.dealer=+$('firstDealer').value||0;state.round=1;state.history=[];state.drafts={};state.removed=[];state.kept={};state.editing=false;state.started=true;state.finished=false;state.early=false;delete state.winner;delete state.winners;save();render();appear($('activeGame'),0,24)}
 const tabs=['game','score','history'];let tab='game';
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function appear(el,x=0,y=0,delay=0){if(!calm())el.animate([{opacity:0,transform:`translate(${x}px,${y}px)`},{opacity:1,transform:'none'}],{duration:300,delay,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'})}
@@ -311,7 +316,7 @@ function render(){ $('roundInputs').classList.toggle('editing',!!state.editing);
 $('setup').classList.toggle('hidden',state.started);$('activeGame').classList.toggle('hidden',!state.started);if(!state.started){renderSetup();$('scoreboard').innerHTML='<div class="empty">Start eerst een spel.</div>';$('scoreActions').innerHTML='';return}
 $('finishBtn').classList.toggle('hidden',state.finished);$('prevBtn').classList.toggle('hidden',!state.history.length);$('removedBtn').textContent='👥 Verwijderde spelers'+(gone().length?' ('+gone().length+')':'');
 $('roundTitle').textContent='Ronde '+state.round;$('dealerName').textContent=state.players[state.dealer]?.name||'—';
-$('roundInputs').innerHTML=state.players.map((p,i)=>`<div class="roundrow" data-name="${esc(p.name)}"><button type="button" class="kick" onclick="removeMid(${i})" aria-label="Verwijder ${esc(p.name)} uit het spel">✕</button><div class="lead"><button type="button" class="crown" id="crown${i}" onclick="openCrown(${i})" aria-label="${esc(p.name)} wint de ronde" tabindex="-1">👑</button><button type="button" class="neon" id="neon${i}" onclick="toggleDone(${i})" aria-pressed="false" aria-label="Fase gehaald voor ${esc(p.name)}" style="--n:${neon[Math.min(p.phase,11)-1]}${p.phase===10?';font-size:40px':''}">${p.phase>10?'✓':p.phase}</button></div><div class="who"><strong class="${i===state.dealer?'isdealer':''}">${esc(p.name)}</strong> <span class="todo">${esc(phases[p.phase-1]||'Klaar!')}</span><label class="checkline"><input type="checkbox" id="done${i}" onchange="syncDone(${i})"> Fase gehaald</label></div><div class="tot">${p.total}<span>totaal</span><em id="add${i}"></em></div><button type="button" class="pts" id="points${i}" data-v="" onclick="openPoints(${i})" aria-label="Strafpunten ${esc(p.name)}">Kies</button></div>`).join('');
+$('roundInputs').innerHTML=state.players.map((p,i)=>`<div class="roundrow" data-name="${esc(p.name)}"><button type="button" class="kick" onclick="removeMid(${i})" aria-label="Verwijder ${esc(p.name)} uit het spel">✕</button><div class="lead"><button type="button" class="crown" id="crown${i}" onclick="openCrown(${i})" aria-label="${esc(p.name)} wint de ronde" tabindex="-1">👑</button><button type="button" class="neon" id="neon${i}" onclick="toggleDone(${i})" aria-pressed="false" aria-label="Fase gehaald voor ${esc(p.name)}" style="--n:${neon[Math.min(p.phase,11)-1]}${p.phase===10?';font-size:40px':''}">${p.phase>10?'✓':p.phase}</button></div><div class="who"><strong class="${i===state.dealer?'isdealer':''}">${esc(p.name)}</strong> <span class="todo" style="--n:${neon[Math.min(p.phase,11)-1]};animation-delay:${i*90}ms">${esc(phases[p.phase-1]||'Klaar!')}</span><label class="checkline"><input type="checkbox" id="done${i}" onchange="syncDone(${i})"> Fase gehaald</label></div><div class="tot">${p.total}<span>totaal</span><em id="add${i}"></em></div><button type="button" class="pts" id="points${i}" data-v="" onclick="openPoints(${i})" aria-label="Strafpunten ${esc(p.name)}">Kies</button></div>`).join('');
 renderScore();
 $('phaseList').innerHTML=phases.map((p,i)=>`<div class="phase"><strong style="color:${neon[i]}">Fase ${i+1}</strong><br>${p}</div>`).join('');
 if(state.finished){$('roundInputs').innerHTML='<div class="empty">Het spel is afgelopen. Bekijk de winnaar in het tabblad Tussenstand.</div>'}
@@ -354,8 +359,11 @@ if(completedThis.length){state.finished=true;let candidates=completedThis.map(i=
 const draft=state.drafts&&state.drafts[state.round];if(state.drafts)delete state.drafts[state.round-1];state.editing=!!(draft&&draft.some(e=>e.points!==''));save();render();if(draft&&!state.finished)fillInputs(draft);
 const box=$('roundInputs').closest('.panel');box.classList.remove('slide-in');void box.offsetWidth;box.classList.add('slide-in');
 toast('✓ Ronde '+(state.round-1)+' opgeslagen');
+reveal(!state.finished);
 countUp(before);
 if(state.finished)setTimeout(showWinner,900)}
+let revealTimer;
+function reveal(on){clearTimeout(revealTimer);$('roundInputs').classList.toggle('reveal',on);if(on)revealTimer=setTimeout(()=>reveal(false),40000)}
 function countUp(before){if(calm())return;document.querySelectorAll('#roundInputs .tot').forEach((el,i)=>{const from=before[i],to=state.players[i].total,start=performance.now();if(from===to)return;
 const tick=now=>{const k=Math.min((now-start)/700,1);el.firstChild.textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(tick)};tick(start)})}
 let toastTimer;
@@ -385,7 +393,7 @@ function openRemoved(){drawRemoved();$('removedPopup').classList.remove('hidden'
 function closeRemoved(){$('removedPopup').classList.add('hidden')}
 function readInputs(){return state.players.map((p,i)=>({name:p.name,points:$('points'+i).dataset.v,auto:!!$('points'+i).dataset.auto,completed:$('done'+i).checked}))}
 function fillInputs(list){list.forEach(e=>{const i=state.players.findIndex(p=>p.name===e.name);if(i<0||!$('points'+i))return;setPoints(i,String(e.points),e.auto);$('done'+i).checked=e.completed;syncDone(i)})}
-function previousRound(){const early=state.early;undoRound();appear($('activeGame'),-70);
+function previousRound(){reveal(false);const early=state.early;undoRound();appear($('activeGame'),-70);
 toast(early?'↩ Jullie spelen weer verder':'↩ Terug naar ronde '+state.round)}
 function undoRound(){if(state.early){state.finished=false;state.early=false;delete state.winner;delete state.winners;save();render();return toast('Jullie spelen weer verder')}
 if(!state.history.length)return alert('Er is nog geen ronde om terug te draaien.');if(!state.finished){state.drafts=state.drafts||{};state.drafts[state.round]=readInputs()}
