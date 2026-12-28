@@ -265,6 +265,12 @@ body,.panel{transition:background-color .3s,color .3s,border-color .3s}
 @keyframes pva{0%,52%{opacity:1;transform:none}58%{opacity:0;transform:translateX(70px)}59%,94%{opacity:0;transform:none}100%{opacity:1}}
 @keyframes pvz{0%,54%{opacity:0;transform:translateX(-70px)}64%,94%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes pvt{0%,55%{opacity:0;transform:translateY(14px)}60%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
+@property --hoek{syntax:'<angle>';inherits:false;initial-value:0deg}
+.neon.rainbow::before{background:conic-gradient(from var(--hoek),#ff3131,#ff9100,#fff01f,#39ff14,#00e5ff,#2979ff,#bc13fe,#ff10f0,#ff3131);animation:rbdraai 3s linear infinite}
+.neon.rainbow>span{background-image:linear-gradient(180deg,#ff3131,#ff9100,#fff01f,#39ff14,#00e5ff,#2979ff,#bc13fe,#ff10f0,#ff3131);background-size:100% 200%;animation:rbstroom 3s linear infinite}
+@keyframes rbdraai{to{--hoek:360deg}}
+@keyframes rbstroom{to{background-position:0 200%}}
+@media(prefers-reduced-motion:reduce){.neon.rainbow::before,.neon.rainbow>span{animation:none}}
 </style>
 </head>
 <body><main>
