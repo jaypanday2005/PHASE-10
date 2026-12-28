@@ -281,7 +281,7 @@ body,.panel{transition:background-color .3s,color .3s,border-color .3s}
 <h2>Nieuw spel</h2><div class="row"><input id="newName" placeholder="Naam van speler" maxlength="22"><button onclick="addPlayer()">+ Toevoegen</button></div>
 <div id="knownNames"></div><div id="setupPlayers" class="players" style="margin-top:12px"></div>
 <div class="row between" style="margin-top:14px"><span class="small">Wie deelt de eerste ronde?</span><select id="firstDealer" style="background:#11101d;color:white;border:1px solid var(--line);border-radius:10px;padding:10px"></select></div>
-<div class="actions"><button onclick="startGame()">Start spel</button></div><div class="note">Voeg minimaal 2 spelers toe. Namen kun je later opnieuw instellen via een nieuw spel.</div>
+<div class="actions"><button onclick="startGame()">Start spel</button></div><div class="actions"><button class="secondary" onclick="pasteGame()">📥 Gedeeld spel openen</button></div><div class="note">Voeg minimaal 2 spelers toe. Namen kun je later opnieuw instellen via een nieuw spel.</div>
 </div>
 <div id="activeGame" class="hidden">
 <div class="panel"><div class="row between"><div><div class="small">HUIDIGE RONDE</div><div class="logo" id="roundTitle">Ronde 1</div></div><div style="text-align:right"><div class="small">DEALER</div><strong class="dealer" id="dealerName">—</strong><br><button type="button" class="secondary" id="prevBtn" style="margin-top:8px" onclick="previousRound()">↩ Vorige</button></div></div><div class="note">Vul per speler de strafpunten van deze ronde in. Zet het vinkje aan als die speler zijn/haar fase heeft gehaald.</div></div>
@@ -289,6 +289,7 @@ body,.panel{transition:background-color .3s,color .3s,border-color .3s}
 <div class="panel"><h2>Fases</h2><div id="phaseList" class="phase-grid"></div></div>
 <div class="actions"><button class="secondary" onclick="newGame()">Nieuw spel</button><button class="secondary" id="removedBtn" onclick="openRemoved()">Verwijderde spelers</button></div>
 <div class="actions"><button id="finishBtn" onclick="finishGame()">🏁 Finish game</button></div>
+<div class="actions"><button class="secondary" onclick="shareGame()">🔗 Spel delen</button></div>
 </div></section>
 <section id="scoreView" class="hidden"><div class="panel"><h2>Tussenstand</h2><div id="scoreboard" class="players"></div><div class="actions" id="scoreActions"></div><div class="note">Minste strafpunten staat bovenaan.</div></div></section>
 <section id="historyView" class="hidden"><div class="panel"><h2>Rondegeschiedenis</h2><div id="historyList" class="empty">Nog geen rondes opgeslagen.</div></div></section>
@@ -544,7 +545,30 @@ const closeSwiped=except=>document.querySelectorAll('#roundInputs .swiped').forE
 addEventListener('touchstart',e=>{const row=e.target.closest('#roundInputs .roundrow');closeSwiped(row);rowSwipe=row&&e.touches.length===1?[row,e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 addEventListener('touchmove',e=>{if(!rowSwipe)return;const [row,x,y]=rowSwipe,dx=e.touches[0].clientX-x,dy=e.touches[0].clientY-y;
 if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){row.classList.toggle('swiped',dx<0);rowSwipe=null}},{passive:true});
-load();state.players.forEach(p=>remember(p.name));render();
+// spel delen via link: de hele stand zit in de link zelf
+const b64=u=>btoa(Array.from(u,c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const pipe=async(u,t)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
+let shareLink='';
+async function makeLink(){const copy=JSON.parse(JSON.stringify(state));if(!state.finished){copy.drafts=copy.drafts||{};copy.drafts[state.round]=readInputs()}
+let u=new TextEncoder().encode(JSON.stringify(copy)),kind='j';
+if(window.CompressionStream){u=await pipe(u,new CompressionStream('deflate-raw'));kind='z'}
+return location.href.split('#')[0]+'#spel='+kind+b64(u)}
+// link vast klaarzetten, want delen en kopiëren mag alleen direct na een tik
+async function shareGame(){try{shareLink=await makeLink()}catch(e){return toast('Delen lukt niet op dit apparaat')}
+try{if(navigator.share){await navigator.share({title:'Phase 10',text:'Ga verder met ons Phase 10-spel (ronde '+state.round+')',url:shareLink});return}}catch(e){if(e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(shareLink);toast('🔗 Link gekopieerd')}catch(e){prompt('Kopieer deze link:',shareLink)}}
+async function openShared(text){const m=String(text).match(/spel=([jz])([\w-]+)/);if(!m)return toast('Dit is geen geldige spel-link');
+let x;try{let u=unb64(m[2]);if(m[1]==='z')u=await pipe(u,new DecompressionStream('deflate-raw'));
+x=JSON.parse(new TextDecoder().decode(u),(k,v)=>typeof v==='string'?v.replace(/[<>"`]/g,''):v);
+if(!x||!Array.isArray(x.players)||x.players.length<2||!Array.isArray(x.history)||!x.started)throw 0}catch(e){return toast('De link is niet compleet')}
+if(!confirm('Gedeeld spel openen?\n'+x.players.map(p=>p.name).join(', ')+' · ronde '+x.round+(state.started?'\n\nHet spel op dit apparaat wordt vervangen.':'')))return;
+state=x;save();state.players.forEach(p=>remember(p.name));reveal(false);boef=null;render();showTab('game');
+const d=state.drafts&&state.drafts[state.round];if(d&&!state.finished)fillInputs(d);toast('Spel geladen, veel plezier!')}
+function pasteGame(){const t=prompt('Plak hier de gedeelde link:');if(t)openShared(t)}
+function checkHash(){const h=location.hash;if(!h.startsWith('#spel='))return;history.replaceState(null,'',location.pathname+location.search);openShared(h)}
+addEventListener('hashchange',checkHash);
+load();state.players.forEach(p=>remember(p.name));render();checkHash();
 // scherm aan houden zolang er een spel loopt
 let wakeLock=null,waking=false;
 async function keepAwake(){if(!('wakeLock' in navigator)||waking)return;
