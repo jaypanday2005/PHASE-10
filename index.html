@@ -353,7 +353,6 @@ const kept=(state.kept?.[state.round]||[]).filter(e=>!state.players.some(p=>p.na
 if(completedThis.length){state.finished=true;let candidates=completedThis.map(i=>state.players[i]);candidates.sort((a,b)=>a.total-b.total);state.winner=candidates[0].name;state.winners=[state.winner];state.early=false}
 const draft=state.drafts&&state.drafts[state.round];if(state.drafts)delete state.drafts[state.round-1];state.editing=!!(draft&&draft.some(e=>e.points!==''));save();render();if(draft&&!state.finished)fillInputs(draft);
 const box=$('roundInputs').closest('.panel');box.classList.remove('slide-in');void box.offsetWidth;box.classList.add('slide-in');
-box.scrollIntoView({behavior:'smooth',block:'start'});
 toast('✓ Ronde '+(state.round-1)+' opgeslagen');
 countUp(before);
 if(state.finished)setTimeout(showWinner,900)}
